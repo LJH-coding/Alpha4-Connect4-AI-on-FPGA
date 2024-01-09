@@ -1,0 +1,225 @@
+module circle_display(
+    input [4:0] row,
+    input [4:0] col,
+    output reg valid
+);
+    reg [0:24] mask;
+    
+    always @(*) begin
+        case(row)
+            5'd0:  mask = 25'b0000000111111111110000000;
+            5'd1:  mask = 25'b0000001111111111111000000;
+            5'd2:  mask = 25'b0000011111111111111100000;
+            5'd3:  mask = 25'b0000111111111111111110000;
+            5'd4:  mask = 25'b0001111111111111111111000;
+            5'd5:  mask = 25'b0011111111111111111111100;
+            5'd6:  mask = 25'b0111111111111111111111110;
+            5'd7:  mask = 25'b1111111111111111111111111;
+            5'd8:  mask = 25'b1111111111111111111111111;
+            5'd9:  mask = 25'b1111111111111111111111111;
+            5'd10: mask = 25'b1111111111111111111111111;
+            5'd11: mask = 25'b1111111111111111111111111;
+            5'd12: mask = 25'b1111111111111111111111111;
+            5'd13: mask = 25'b1111111111111111111111111;
+            5'd14: mask = 25'b1111111111111111111111111;
+            5'd15: mask = 25'b1111111111111111111111111;
+            5'd16: mask = 25'b1111111111111111111111111;
+            5'd17: mask = 25'b1111111111111111111111111;
+            5'd18: mask = 25'b0111111111111111111111110;
+            5'd19: mask = 25'b0011111111111111111111100;
+            5'd20: mask = 25'b0001111111111111111111000;
+            5'd21: mask = 25'b0000111111111111111110000;
+            5'd22: mask = 25'b0000011111111111111100000;
+            5'd23: mask = 25'b0000001111111111111000000;
+            5'd24: mask = 25'b0000000111111111110000000;
+            default: mask = 25'd0;
+        endcase
+        if(col < 25) valid = mask[col];
+        else valid = 0;
+    end
+endmodule
+
+module button_display(
+    input [9:0] x,
+    input [9:0] y,
+    input [5:0] text_length,
+    input [500:0] text_info,
+    input [11:0] text_color,
+    input [11:0] button_color,
+    input [9:0] h_cnt,
+    input [9:0] v_cnt,
+    output reg valid,
+    output reg [3:0] vgaRed,
+    output reg [3:0] vgaGreen,
+    output reg [3:0] vgaBlue
+);
+    parameter text_width = 10'd8;
+    parameter space_width = 10'd2;
+    parameter height = 10'd16;// + space_width * 2;
+    
+    reg [9:0] width;
+    
+    reg [9:0] col;
+    reg [9:0] ph;
+    
+    reg [10:0] addr;
+    wire [0:7] data;
+    ascii_rom char(
+        .addr(addr),
+        .data(data)
+    );
+    
+    always @(*) begin
+        width = text_length * (text_width + space_width) + space_width;
+        if((v_cnt>>1) < y || (v_cnt>>1) > y + height) valid = 0;
+        else if((h_cnt>>1) < x || (h_cnt>>1) > x + width) valid = 0;
+        else begin
+            valid = 1;
+            if((v_cnt>>1) <= y + space_width || (v_cnt>>1) + space_width >= y + height) {vgaRed, vgaGreen, vgaBlue} = button_color;
+            else if((h_cnt>>1) <= x + space_width || (h_cnt>>1) + space_width >= x + width) {vgaRed, vgaGreen, vgaBlue} = button_color;
+            else begin
+                ph = ((h_cnt>>1) - x - space_width) % (text_width + space_width);
+                if(ph >= text_width) {vgaRed, vgaGreen, vgaBlue} = button_color;
+                else begin
+                    col = ((h_cnt>>1) - x - space_width) / (text_width + space_width);
+                    addr[3:0] = (v_cnt>>1) - y - space_width;
+                    // addr[10:4] = text_info[(col + 1) * 7 - 1 : col * 7];
+                    addr[4]  = text_info[col * 7 + 0];
+                    addr[5]  = text_info[col * 7 + 1];
+                    addr[6]  = text_info[col * 7 + 2];
+                    addr[7]  = text_info[col * 7 + 3];
+                    addr[8]  = text_info[col * 7 + 4];
+                    addr[9]  = text_info[col * 7 + 5];
+                    addr[10] = text_info[col * 7 + 6];
+                    {vgaRed, vgaGreen, vgaBlue} = (data[ph] == 1'b1 ? text_color : button_color);
+                end
+            end
+        end
+    end
+endmodule
+
+module pixel_gen(
+    input clk,
+    input [1:0] scene,
+    input [62:0] piece,
+    input [62:0] color,
+    input [9:0] h_cnt,
+    input [9:0] v_cnt,
+    input valid,
+    output reg [3:0] vgaRed,
+    output reg [3:0] vgaGreen,
+    output reg [3:0] vgaBlue
+);
+    // scene
+    parameter MENU = 2'd0;
+    parameter GAME = 2'd1;
+    // colors
+    parameter COLOR_BLACK = 12'h0;
+    parameter COLOR_RED = 12'hf00;
+    parameter COLOR_GREEN = 12'h0f0;
+    parameter COLOR_BLUE = 12'h00f;
+    parameter COLOR_YELLOW = 12'hff0;
+    parameter COLOR_ORANGE = 12'hfa0;
+    parameter COLOR_BROWN = 12'h432;
+    
+    reg [1:0] img_select;
+    reg [10:0] index;
+    parameter BOARD = 2'd0;
+    parameter RED = 2'd1;
+    parameter BLUE = 2'd2;
+    
+    reg [16:0] pixel_addr;
+    wire [11:0] data0, data1, data2;
+    wire [11:0] pixel0, pixel1, pixel2;
+    
+    reg [4:0] row, col;
+    
+    reg [4:0] pv, ph;
+    wire in_circle;
+    circle_display circle(
+        .row(pv),
+        .col(ph),
+        .valid(in_circle)
+    );
+    
+    wire in_start_button;
+    wire [11:0] start_color;
+    button_display start_button(
+        .x(160 - 26),
+        .y(100),
+        .text_length(5),
+        .text_info(35'b1010100_1010010_1000001_1010100_1010011),
+        .text_color(COLOR_RED),
+        .button_color(COLOR_ORANGE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in_start_button),
+        .vgaRed(start_color[11:8]),
+        .vgaGreen(start_color[7:4]),
+        .vgaBlue(start_color[3:0])
+    );
+    
+    wire in_ryan_button;
+    wire [11:0] ryan_color;
+    button_display ryan_button(
+        .x(160 - 22),
+        .y(150),
+        .text_length(4),
+        .text_info(28'b0110101_0110001_1001111_0110001),
+        .text_color(COLOR_BLUE),
+        .button_color(COLOR_GREEN),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in_ryan_button),
+        .vgaRed(ryan_color[11:8]),
+        .vgaGreen(ryan_color[7:4]),
+        .vgaBlue(ryan_color[3:0])
+    );
+    
+    // constants
+    parameter SCREEN_HEIGHT = 10'd240;
+    parameter SCREEN_WIDTH = 10'd320;
+    parameter BOARD_HEIGHT = 10'd7;
+    parameter BOARD_WIDTH = 10'd9;
+    parameter BETWEEN = 10'd3;
+    parameter PIECE_WIDTH = 10'd25;
+    parameter LEFT = 10'd35;
+    parameter TOP = 10'd30;
+    parameter RIGHT = SCREEN_WIDTH - LEFT - (BOARD_WIDTH * (BETWEEN+PIECE_WIDTH) + BETWEEN);
+    parameter DOWN = SCREEN_HEIGHT - TOP - (BOARD_HEIGHT * (BETWEEN+PIECE_WIDTH) + BETWEEN);
+    always @(*) begin
+        if(!valid) {vgaRed, vgaGreen, vgaBlue} = COLOR_BLACK;
+        else if(scene == MENU) begin
+            // Draw Menu
+            pixel_addr = {9'b0, (v_cnt>>1)} * SCREEN_WIDTH + (h_cnt>>1);
+            if(in_start_button) {vgaRed, vgaGreen, vgaBlue} = start_color;
+            else if(in_ryan_button) {vgaRed, vgaGreen, vgaBlue} = ryan_color;
+            else {vgaRed, vgaGreen, vgaBlue} = COLOR_YELLOW;
+        end
+        else if(scene == GAME) begin
+            // Draw Game Board
+            pixel_addr = {9'b0, (v_cnt>>1)} * SCREEN_WIDTH + (h_cnt>>1);
+            if((v_cnt>>1) <= TOP || (v_cnt>>1)+DOWN >= SCREEN_HEIGHT) begin
+                {vgaRed, vgaGreen, vgaBlue} = COLOR_BLACK;
+            end
+            else if((h_cnt>>1) <= LEFT || (h_cnt>>1)+RIGHT >= SCREEN_WIDTH) begin
+                {vgaRed, vgaGreen, vgaBlue} = COLOR_BLACK;
+            end
+            else begin
+                if(((v_cnt>>1)-TOP)  % (PIECE_WIDTH+BETWEEN) < BETWEEN ||
+                   ((h_cnt>>1)-LEFT) % (PIECE_WIDTH+BETWEEN) < BETWEEN) begin
+                   {vgaRed, vgaGreen, vgaBlue} = COLOR_BROWN;
+                end
+                else begin
+                    row = ((v_cnt>>1)-TOP) / (PIECE_WIDTH+BETWEEN);
+                    col = ((h_cnt>>1)-LEFT) / (PIECE_WIDTH+BETWEEN);
+                    index = {4'b0, row} * BOARD_WIDTH + col;
+                    pv = ((v_cnt>>1)-TOP)  - (row * (PIECE_WIDTH+BETWEEN)) - BETWEEN;
+                    ph = ((h_cnt>>1)-LEFT) - (col * (PIECE_WIDTH+BETWEEN)) - BETWEEN;
+                    {vgaRed, vgaGreen, vgaBlue} = (in_circle == 0 ? COLOR_BROWN : (piece[index] == 0 ? COLOR_BLACK : (color[index] == 0 ? COLOR_RED : COLOR_BLUE)));
+                end
+            end
+            // {vgaRed, vgaGreen, vgaBlue} = (img_select == BOARD ? pixel0 : COLOR_RED); 
+        end
+    end
+endmodule
