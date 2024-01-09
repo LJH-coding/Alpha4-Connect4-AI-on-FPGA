@@ -100,7 +100,9 @@ endmodule
 
 module pixel_gen(
     input clk,
+    input rst,
     input [1:0] scene,
+    input [1:0] menu_btn_select,
     input [62:0] piece,
     input [62:0] color,
     input [9:0] h_cnt,
@@ -113,6 +115,10 @@ module pixel_gen(
     // scene
     parameter MENU = 2'd0;
     parameter GAME = 2'd1;
+    // game mode
+    parameter PVP = 2'd0;
+    parameter PVE = 2'd1;
+    parameter EVP = 2'd2;
     // colors
     parameter COLOR_BLACK = 12'h0;
     parameter COLOR_RED = 12'hf00;
@@ -142,39 +148,129 @@ module pixel_gen(
         .valid(in_circle)
     );
     
-    wire in_start_button;
-    wire [11:0] start_color;
-    button_display start_button(
+    wire in_title_button;
+    wire [11:0] title_color;
+    button_display title_button(
+        .x(100),
+        .y(50),
+        .text_length(9),
+        .text_info(63'b0110100_0101101_1010100_1000011_1000101_1001110_1001110_1001111_1000011), // CONNECT-4
+        .text_color(COLOR_YELLOW),
+        .button_color(COLOR_RED),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in_title_button),
+        .vgaRed(title_color[11:8]),
+        .vgaGreen(title_color[7:4]),
+        .vgaBlue(title_color[3:0])
+    );
+    
+    reg button_light;
+    
+    wire in_pvp_button_1;
+    wire [11:0] pvp_color_1;
+    button_display pvp_button_1(
         .x(160 - 26),
         .y(100),
-        .text_length(5),
-        .text_info(35'b1010100_1010010_1000001_1010100_1010011),
+        .text_length(3),
+        .text_info(21'b1010000_1010110_1010000), // PVP
         .text_color(COLOR_RED),
         .button_color(COLOR_ORANGE),
         .h_cnt(h_cnt),
         .v_cnt(v_cnt),
-        .valid(in_start_button),
-        .vgaRed(start_color[11:8]),
-        .vgaGreen(start_color[7:4]),
-        .vgaBlue(start_color[3:0])
+        .valid(in_pvp_button_1),
+        .vgaRed(pvp_color_1[11:8]),
+        .vgaGreen(pvp_color_1[7:4]),
+        .vgaBlue(pvp_color_1[3:0])
     );
-    
-    wire in_ryan_button;
-    wire [11:0] ryan_color;
-    button_display ryan_button(
-        .x(160 - 22),
-        .y(150),
-        .text_length(4),
-        .text_info(28'b0110101_0110001_1001111_0110001),
+    wire in_pvp_button_2;
+    wire [11:0] pvp_color_2;
+    button_display pvp_button_2(
+        .x(160 - 26),
+        .y(100),
+        .text_length(3),
+        .text_info(21'b1010000_1010110_1010000), // PVP
         .text_color(COLOR_BLUE),
-        .button_color(COLOR_GREEN),
+        .button_color(COLOR_ORANGE),
         .h_cnt(h_cnt),
         .v_cnt(v_cnt),
-        .valid(in_ryan_button),
-        .vgaRed(ryan_color[11:8]),
-        .vgaGreen(ryan_color[7:4]),
-        .vgaBlue(ryan_color[3:0])
+        .valid(in_pvp_button_2),
+        .vgaRed(pvp_color_2[11:8]),
+        .vgaGreen(pvp_color_2[7:4]),
+        .vgaBlue(pvp_color_2[3:0])
     );
+    wire in_pvp_button;
+    assign in_pvp_button = (in_pvp_button_1 && in_pvp_button_2);
+    
+    wire in_pve_button_1;
+    wire [11:0] pve_color_1;
+    button_display pve_button_1(
+        .x(160 - 26),
+        .y(130),
+        .text_length(3),
+        .text_info(21'b1000101_1010110_1010000), // PVE
+        .text_color(COLOR_RED),
+        .button_color(COLOR_ORANGE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in_pve_button_1),
+        .vgaRed(pve_color_1[11:8]),
+        .vgaGreen(pve_color_1[7:4]),
+        .vgaBlue(pve_color_1[3:0])
+    );
+    wire in_pve_button_2;
+    wire [11:0] pve_color_2;
+    button_display pve_button_2(
+        .x(160 - 26),
+        .y(130),
+        .text_length(3),
+        .text_info(21'b1000101_1010110_1010000), // PVE
+        .text_color(COLOR_BLUE),
+        .button_color(COLOR_ORANGE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in_pve_button_2),
+        .vgaRed(pve_color_2[11:8]),
+        .vgaGreen(pve_color_2[7:4]),
+        .vgaBlue(pve_color_2[3:0])
+    );
+    wire in_pve_button;
+    assign in_pve_button = (in_pve_button_1 && in_pve_button_2);
+    
+    wire in_evp_button_1;
+    wire [11:0] evp_color_1;
+    button_display evp_button_1(
+        .x(160 - 26),
+        .y(160),
+        .text_length(3),
+        .text_info(21'b1010000_1010110_1000101), // EVP
+        .text_color(COLOR_RED),
+        .button_color(COLOR_ORANGE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in_evp_button_1),
+        .vgaRed(evp_color_1[11:8]),
+        .vgaGreen(evp_color_1[7:4]),
+        .vgaBlue(evp_color_1[3:0])
+    );
+    wire in_evp_button_2;
+    wire [11:0] evp_color_2;
+    button_display evp_button_2(
+        .x(160 - 26),
+        .y(160),
+        .text_length(3),
+        .text_info(21'b1010000_1010110_1000101), // EVP
+        .text_color(COLOR_BLUE),
+        .button_color(COLOR_ORANGE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in_evp_button_2),
+        .vgaRed(evp_color_2[11:8]),
+        .vgaGreen(evp_color_2[7:4]),
+        .vgaBlue(evp_color_2[3:0])
+    );
+    wire in_evp_button;
+    assign in_evp_button = (in_evp_button_1 && in_evp_button_2);
     
     // constants
     parameter SCREEN_HEIGHT = 10'd240;
@@ -192,8 +288,10 @@ module pixel_gen(
         else if(scene == MENU) begin
             // Draw Menu
             pixel_addr = {9'b0, (v_cnt>>1)} * SCREEN_WIDTH + (h_cnt>>1);
-            if(in_start_button) {vgaRed, vgaGreen, vgaBlue} = start_color;
-            else if(in_ryan_button) {vgaRed, vgaGreen, vgaBlue} = ryan_color;
+            if(in_pvp_button) {vgaRed, vgaGreen, vgaBlue} = (menu_btn_select == PVP && button_light ? pvp_color_2 : pvp_color_1);
+            else if(in_pve_button) {vgaRed, vgaGreen, vgaBlue} = (menu_btn_select == PVE && button_light ? pve_color_2 : pve_color_1);
+            else if(in_evp_button) {vgaRed, vgaGreen, vgaBlue} = (menu_btn_select == EVP && button_light ? evp_color_2 : evp_color_1);
+            else if(in_title_button) {vgaRed, vgaGreen, vgaBlue} = title_color;
             else {vgaRed, vgaGreen, vgaBlue} = COLOR_YELLOW;
         end
         else if(scene == GAME) begin
@@ -221,5 +319,13 @@ module pixel_gen(
             end
             // {vgaRed, vgaGreen, vgaBlue} = (img_select == BOARD ? pixel0 : COLOR_RED); 
         end
+    end
+    
+    wire clk_d;
+    ui_clock_divider #(25) cd(clk, rst, clk_d);
+    
+    always @(posedge clk) begin
+        if(rst) button_light <= 0;
+        else if(clk_d) button_light <= button_light ^ 1'b1;
     end
 endmodule
