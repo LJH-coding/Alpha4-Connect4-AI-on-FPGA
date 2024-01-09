@@ -2,6 +2,7 @@ module game_ui(
    input clk,
    input rst,
    input [1:0] scene,
+   input [1:0] menu_btn_select,
    input [62 : 0] piece,
    input [62 : 0] color,
    output [3:0] vgaRed,
@@ -15,7 +16,6 @@ module game_ui(
     wire [9:0] h_cnt; //640
     wire [9:0] v_cnt; //480
 
-    
     ui_clock_divider #(2) clk_wiz_0_inst(
       .clk(clk),
       .reset(rst),
@@ -24,7 +24,9 @@ module game_ui(
 
    pixel_gen pixel_gen_inst(
        .clk(clk_25MHz),
+       .rst(rst),
        .scene(scene),
+       .menu_btn_select(menu_btn_select),
        .piece(piece),
        .color(color),
        .h_cnt(h_cnt),
