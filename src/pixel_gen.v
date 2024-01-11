@@ -121,6 +121,7 @@ module pixel_gen(
     parameter EVP = 2'd2;
     // colors
     parameter COLOR_BLACK = 12'h0;
+    parameter COLOR_WHITE = 12'hfff;
     parameter COLOR_RED = 12'hf00;
     parameter COLOR_GREEN = 12'h0f0;
     parameter COLOR_BLUE = 12'h00f;
@@ -272,6 +273,136 @@ module pixel_gen(
     wire in_evp_button;
     assign in_evp_button = (in_evp_button_1 && in_evp_button_2);
     
+    // Label 1~9
+    wire in1, in2, in3, in4, in5, in6, in7, in8, in9;
+    wire [11:0] c1, c2, c3, c4, c5, c6, c7, c8, c9;
+    button_display one(
+        .x(45-2),
+        .y(10),
+        .text_length(1),
+        .text_info(7'b0110001), // 1
+        .text_color(COLOR_WHITE),
+        .button_color(COLOR_BLUE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in1),
+        .vgaRed(c1[11:8]),
+        .vgaGreen(c1[7:4]),
+        .vgaBlue(c1[3:0])
+    );
+    button_display two(
+        .x(75-4),
+        .y(10),
+        .text_length(1),
+        .text_info(7'b0110010), // 2
+        .text_color(COLOR_WHITE),
+        .button_color(COLOR_BLUE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in2),
+        .vgaRed(c2[11:8]),
+        .vgaGreen(c2[7:4]),
+        .vgaBlue(c2[3:0])
+    );
+    button_display three(
+        .x(105-6),
+        .y(10),
+        .text_length(1),
+        .text_info(7'b0110011), // 3
+        .text_color(COLOR_WHITE),
+        .button_color(COLOR_BLUE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in3),
+        .vgaRed(c3[11:8]),
+        .vgaGreen(c3[7:4]),
+        .vgaBlue(c3[3:0])
+    );
+    button_display four(
+        .x(135-8),
+        .y(10),
+        .text_length(1),
+        .text_info(7'b0110100), // 4
+        .text_color(COLOR_WHITE),
+        .button_color(COLOR_BLUE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in4),
+        .vgaRed(c4[11:8]),
+        .vgaGreen(c4[7:4]),
+        .vgaBlue(c4[3:0])
+    );
+    button_display five(
+        .x(165-10),
+        .y(10),
+        .text_length(1),
+        .text_info(7'b0110101), // 5
+        .text_color(COLOR_WHITE),
+        .button_color(COLOR_BLUE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in5),
+        .vgaRed(c5[11:8]),
+        .vgaGreen(c5[7:4]),
+        .vgaBlue(c5[3:0])
+    );
+    button_display six(
+        .x(195-12),
+        .y(10),
+        .text_length(1),
+        .text_info(7'b0110110), // 6
+        .text_color(COLOR_WHITE),
+        .button_color(COLOR_BLUE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in6),
+        .vgaRed(c6[11:8]),
+        .vgaGreen(c6[7:4]),
+        .vgaBlue(c6[3:0])
+    );
+    button_display seven(
+        .x(225-14),
+        .y(10),
+        .text_length(1),
+        .text_info(7'b0110111), // 7
+        .text_color(COLOR_WHITE),
+        .button_color(COLOR_BLUE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in7),
+        .vgaRed(c7[11:8]),
+        .vgaGreen(c7[7:4]),
+        .vgaBlue(c7[3:0])
+    );
+    button_display eight(
+        .x(255-16),
+        .y(10),
+        .text_length(1),
+        .text_info(7'b0111000), // 8
+        .text_color(COLOR_WHITE),
+        .button_color(COLOR_BLUE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in8),
+        .vgaRed(c8[11:8]),
+        .vgaGreen(c8[7:4]),
+        .vgaBlue(c8[3:0])
+    );
+    button_display nine(
+        .x(285-18),
+        .y(10),
+        .text_length(1),
+        .text_info(7'b0111001), // 9
+        .text_color(COLOR_WHITE),
+        .button_color(COLOR_BLUE),
+        .h_cnt(h_cnt),
+        .v_cnt(v_cnt),
+        .valid(in9),
+        .vgaRed(c9[11:8]),
+        .vgaGreen(c9[7:4]),
+        .vgaBlue(c9[3:0])
+    );
+    
     // constants
     parameter SCREEN_HEIGHT = 10'd240;
     parameter SCREEN_WIDTH = 10'd320;
@@ -298,7 +429,16 @@ module pixel_gen(
             // Draw Game Board
             pixel_addr = {9'b0, (v_cnt>>1)} * SCREEN_WIDTH + (h_cnt>>1);
             if((v_cnt>>1) <= TOP || (v_cnt>>1)+DOWN >= SCREEN_HEIGHT) begin
-                {vgaRed, vgaGreen, vgaBlue} = COLOR_BLACK;
+                if(in1) {vgaRed, vgaGreen, vgaBlue} = c1;
+                else if(in2) {vgaRed, vgaGreen, vgaBlue} = c2;
+                else if(in3) {vgaRed, vgaGreen, vgaBlue} = c3;
+                else if(in4) {vgaRed, vgaGreen, vgaBlue} = c4;
+                else if(in5) {vgaRed, vgaGreen, vgaBlue} = c5;
+                else if(in6) {vgaRed, vgaGreen, vgaBlue} = c6;
+                else if(in7) {vgaRed, vgaGreen, vgaBlue} = c7;
+                else if(in8) {vgaRed, vgaGreen, vgaBlue} = c8;
+                else if(in9) {vgaRed, vgaGreen, vgaBlue} = c9;
+                else {vgaRed, vgaGreen, vgaBlue} = COLOR_BLACK;
             end
             else if((h_cnt>>1) <= LEFT || (h_cnt>>1)+RIGHT >= SCREEN_WIDTH) begin
                 {vgaRed, vgaGreen, vgaBlue} = COLOR_BLACK;
@@ -314,7 +454,7 @@ module pixel_gen(
                     index = {4'b0, row} * BOARD_WIDTH + col;
                     pv = ((v_cnt>>1)-TOP)  - (row * (PIECE_WIDTH+BETWEEN)) - BETWEEN;
                     ph = ((h_cnt>>1)-LEFT) - (col * (PIECE_WIDTH+BETWEEN)) - BETWEEN;
-                    {vgaRed, vgaGreen, vgaBlue} = (in_circle == 0 ? COLOR_BROWN : (piece[index] == 0 ? COLOR_BLACK : (color[index] == 0 ? COLOR_RED : COLOR_BLUE)));
+                    {vgaRed, vgaGreen, vgaBlue} = (in_circle == 0 ? COLOR_BROWN : (piece[index] == 0 ? COLOR_BLACK : (color[index] == 0 ? COLOR_RED : COLOR_YELLOW)));
                 end
             end
             // {vgaRed, vgaGreen, vgaBlue} = (img_select == BOARD ? pixel0 : COLOR_RED); 
